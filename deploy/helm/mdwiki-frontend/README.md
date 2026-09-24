@@ -27,4 +27,7 @@ from the repo root.
 ## Useful settings
 
 - `api.upstream` (default `http://mdwiki-api-mdwiki-api:8080`)
+- `api.proxyReadTimeout` (default `120s`) — regular `/api/*`
+- `api.longRunningReadTimeout` (default `900s`) — `POST /api/sync` and `/api/sync/reindex`
+- `api.eventsReadTimeout` (default `300s`) — SSE `/api/events/tree`
 - `ingress.enabled` / `ingress.hosts`

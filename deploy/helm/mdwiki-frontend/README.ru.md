@@ -27,4 +27,7 @@ helm upgrade --install mdwiki-frontend ./deploy/helm/mdwiki-frontend \
 ## Полезные параметры
 
 - `api.upstream` (по умолчанию `http://mdwiki-api-mdwiki-api:8080`)
+- `api.proxyReadTimeout` (по умолчанию `120s`) — обычные `/api/*`
+- `api.longRunningReadTimeout` (по умолчанию `900s`) — `POST /api/sync` и `/api/sync/reindex`
+- `api.eventsReadTimeout` (по умолчанию `300s`) — SSE `/api/events/tree`
 - `ingress.enabled` / `ingress.hosts`

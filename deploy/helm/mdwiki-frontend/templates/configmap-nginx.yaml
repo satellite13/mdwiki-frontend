@@ -28,10 +28,37 @@ data:
         proxy_set_header X-Forwarded-Proto $scheme;
       }
 
+      # Полный sync/reindex идут минуты на большом корпусе — дефолт nginx 60s даёт 504.
+      location = /api/sync {
+        client_max_body_size {{ .Values.api.clientMaxBodySize | default "25m" }};
+        proxy_pass {{ .Values.api.upstream }};
+        proxy_http_version 1.1;
+        proxy_read_timeout {{ .Values.api.longRunningReadTimeout | default "900s" }};
+        proxy_send_timeout {{ .Values.api.longRunningReadTimeout | default "900s" }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+      }
+
+      location = /api/sync/reindex {
+        client_max_body_size {{ .Values.api.clientMaxBodySize | default "25m" }};
+        proxy_pass {{ .Values.api.upstream }};
+        proxy_http_version 1.1;
+        proxy_read_timeout {{ .Values.api.longRunningReadTimeout | default "900s" }};
+        proxy_send_timeout {{ .Values.api.longRunningReadTimeout | default "900s" }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+      }
+
       location /api/ {
         client_max_body_size {{ .Values.api.clientMaxBodySize | default "25m" }};
         proxy_pass {{ .Values.api.upstream }};
         proxy_http_version 1.1;
+        proxy_read_timeout {{ .Values.api.proxyReadTimeout | default "120s" }};
+        proxy_send_timeout {{ .Values.api.proxyReadTimeout | default "120s" }};
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

@@ -29,6 +29,10 @@ api:
   upstream: http://mdwiki-api-mdwiki-api:8080
   clientMaxBodySize: 25m
   eventsReadTimeout: 300s
+  # Обычные API-запросы
+  proxyReadTimeout: 120s
+  # POST /api/sync и /api/sync/reindex (эмбеддинги по всем страницам)
+  longRunningReadTimeout: 900s
 
 resources: {}
 
