@@ -126,4 +126,33 @@ describe('useFolderStore', () => {
     expect(store.isFolderDescendant('folder-child', 'folder-parent')).toBe(false)
     expect(store.isFolderDescendant('folder-missing', 'folder-child')).toBe(false)
   })
+
+  it('expands ancestor folders so the open page is visible', async () => {
+    mockTreeResponse([
+      {
+        id: 'folder-parent',
+        name: 'Parent',
+        type: 'folder',
+        children: [
+          {
+            id: 'folder-child',
+            name: 'Child',
+            type: 'folder',
+            children: [{ id: 'page-a', name: 'Page A', type: 'page', slug: 'page-a', children: [] }]
+          }
+        ]
+      }
+    ])
+    const store = useFolderStore()
+    await store.fetchTree(true)
+
+    expect(store.revealSlug('page-a')).toBe(true)
+    expect(store.isExpanded('folder-parent')).toBe(true)
+    expect(store.isExpanded('folder-child')).toBe(true)
+    expect(JSON.parse(window.localStorage.getItem('expandedFolders') || '[]')).toEqual([
+      'folder-parent',
+      'folder-child'
+    ])
+    expect(store.revealSlug('missing')).toBe(false)
+  })
 })

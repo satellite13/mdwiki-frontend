@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useFolderStore } from '@/stores/folders'
 import { useAuthStore } from '@/stores/auth'
+import { useEditorUiStore } from '@/stores/editorUi'
 import { useDialogStore } from '@/stores/dialog'
 import { usePageTags } from '@/composables/usePageTags'
 import { useTreeSse } from '@/composables/useTreeSse'
@@ -20,14 +21,22 @@ import BundleImportModal from './BundleImportModal.vue'
 import SkeletonLoader from '@/components/ui/SkeletonLoader.vue'
 import SidebarVersions from '@/components/layout/SidebarVersions.vue'
 
+const props = withDefaults(defineProps<{
+  collapsible?: boolean
+}>(), {
+  collapsible: false
+})
+
 const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const folderStore = useFolderStore()
 const auth = useAuthStore()
+const editorUi = useEditorUiStore()
 const dialog = useDialogStore()
 
 const activeSlug = computed(() => (route.params.slug as string) || null)
+const treeScrollRef = ref<HTMLElement | null>(null)
 
 const {
   tagStore,
@@ -181,9 +190,25 @@ async function openImportModal(folderId?: string | null) {
   importOpen.value = true
 }
 
+async function syncTreeToActivePage() {
+  const slug = activeSlug.value
+  if (!slug) return
+  folderStore.revealSlug(slug)
+  await nextTick()
+  const root = treeScrollRef.value
+  if (!root) return
+  const el = root.querySelector(`[data-tree-slug="${CSS.escape(slug)}"]`)
+  if (el instanceof HTMLElement) el.scrollIntoView({ block: 'nearest' })
+}
+
+watch([activeSlug, () => folderStore.tree], () => {
+  void syncTreeToActivePage()
+})
+
 onMounted(async () => {
   await folderStore.fetchTree()
   await refreshTagData()
+  await syncTreeToActivePage()
 })
 </script>
 
@@ -197,21 +222,34 @@ onMounted(async () => {
   >
     <div class="tree-header">
       <span class="tree-title">{{ t('tree.documents') }}</span>
-      <div v-if="auth.isEditor" class="tree-actions">
-        <button class="tree-action-btn" :title="t('tree.newPage')" @click.stop="treeActions.createNewPage()">
-          <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">note_add</span>
-        </button>
-        <button class="tree-action-btn" :title="t('tree.newFolder')" @click.stop="treeActions.createNewFolder()">
-          <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">create_new_folder</span>
-        </button>
-        <button class="tree-action-btn" :title="t('tree.importMd')" @click.stop="treeActions.importMdPages()">
-          <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">upload_file</span>
-        </button>
-        <button class="tree-action-btn" :title="t('tree.exportBundle')" @click.stop="openExportModal()">
-          <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">ios_share</span>
-        </button>
-        <button class="tree-action-btn" :title="t('tree.importBundle')" @click.stop="openImportModal()">
-          <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">unarchive</span>
+      <div class="tree-header-actions">
+        <div v-if="auth.isEditor" class="tree-actions">
+          <button class="tree-action-btn" :title="t('tree.newPage')" @click.stop="treeActions.createNewPage()">
+            <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">note_add</span>
+          </button>
+          <button class="tree-action-btn" :title="t('tree.newFolder')" @click.stop="treeActions.createNewFolder()">
+            <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">create_new_folder</span>
+          </button>
+          <button class="tree-action-btn" :title="t('tree.importMd')" @click.stop="treeActions.importMdPages()">
+            <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">upload_file</span>
+          </button>
+          <button class="tree-action-btn" :title="t('tree.exportBundle')" @click.stop="openExportModal()">
+            <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">ios_share</span>
+          </button>
+          <button class="tree-action-btn" :title="t('tree.importBundle')" @click.stop="openImportModal()">
+            <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">unarchive</span>
+          </button>
+        </div>
+        <button
+          v-if="props.collapsible"
+          type="button"
+          class="tree-action-btn"
+          data-testid="documents-sidebar-toggle"
+          :title="t('layout.hideSidebar')"
+          :aria-label="t('layout.hideSidebar')"
+          @click.stop="editorUi.toggleDocumentsSidebar()"
+        >
+          <span class="material-symbols-outlined tree-action-icon notranslate" translate="no">left_panel_close</span>
         </button>
       </div>
     </div>
@@ -265,7 +303,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="tree-scroll">
+    <div ref="treeScrollRef" class="tree-scroll">
     <div v-if="folderStore.loading" class="tree-loading">
       <SkeletonLoader width="70%" height="14px" />
       <SkeletonLoader width="55%" height="14px" :style="{ marginLeft: '16px' }" />
@@ -364,6 +402,12 @@ onMounted(async () => {
   text-transform: uppercase;
   letter-spacing: 1.2px;
   color: var(--color-text-faint);
+}
+
+.tree-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .tree-actions {

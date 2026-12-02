@@ -19,7 +19,7 @@ import {
 const { t } = useI18n()
 const route = useRoute()
 const editorUi = useEditorUiStore()
-const { isReadingMode, mobileSidebarOpen } = storeToRefs(editorUi)
+const { isReadingMode, mobileSidebarOpen, documentsSidebarHidden } = storeToRefs(editorUi)
 const { isMobile, isTablet, isDesktop } = useBreakpoint()
 const appBodyRef = ref<HTMLElement | null>(null)
 const sidebarWidth = ref(readDocumentsSidebarWidthPref())
@@ -32,8 +32,15 @@ const effectiveSidebarWidth = computed(() => {
   return sidebarWidth.value
 })
 
-const showSidebarResizer = computed(() => isDesktop.value && !isReadingMode.value)
-const showInlineSidebar = computed(() => !isMobile.value && !isReadingMode.value)
+const showSidebarResizer = computed(
+  () => isDesktop.value && !isReadingMode.value && !documentsSidebarHidden.value
+)
+const showInlineSidebar = computed(
+  () => !isMobile.value && !isReadingMode.value && !documentsSidebarHidden.value
+)
+const showSidebarReveal = computed(
+  () => !isMobile.value && !isReadingMode.value && documentsSidebarHidden.value
+)
 const showMobileSidebar = computed(() => isMobile.value && !isReadingMode.value)
 
 function startSidebarResize(event: MouseEvent) {
@@ -120,6 +127,17 @@ onBeforeUnmount(() => {
         @mousedown="startSidebarResize"
         @dblclick="resetSidebarWidth"
       />
+      <button
+        v-if="showSidebarReveal"
+        type="button"
+        class="sidebar-reveal"
+        data-testid="documents-sidebar-reveal"
+        :aria-label="t('layout.showSidebar')"
+        :title="t('layout.showSidebar')"
+        @click="editorUi.toggleDocumentsSidebar()"
+      >
+        <span class="material-symbols-outlined notranslate" translate="no">chevron_right</span>
+      </button>
       <main class="app-main">
         <router-view v-slot="{ Component }">
           <Transition name="page-fade" mode="out-in">
@@ -179,6 +197,30 @@ onBeforeUnmount(() => {
 
 .app-layout.reading-mode .app-main {
   padding: 0;
+}
+
+.sidebar-reveal {
+  flex-shrink: 0;
+  width: 28px;
+  border: none;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14px 0 0;
+}
+
+.sidebar-reveal:hover {
+  color: var(--color-text);
+  background: var(--color-bg-hover);
+}
+
+.sidebar-reveal .material-symbols-outlined {
+  font-size: 20px;
+  line-height: 1;
 }
 
 .sidebar-backdrop {

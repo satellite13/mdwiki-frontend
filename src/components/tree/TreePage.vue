@@ -41,6 +41,7 @@ function onSelect() {
 <template>
   <div
     :class="['tree-page', { active }]"
+    :data-tree-slug="node.slug || undefined"
     :style="{ paddingLeft: `${depth * 16 + 24}px`, '--stagger-index': staggerIndex ?? 0 }"
     :draggable="auth.isEditor"
     @dragstart="onDragStart"

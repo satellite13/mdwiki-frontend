@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { isStaleChunkLoadError, reloadStaleChunkOnce, STALE_CHUNK_RELOAD_KEY } from './staleChunkReload'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -44,6 +45,24 @@ router.beforeEach((to) => {
   if (to.meta.requiresAuth && !auth.isAuthenticated) return { name: 'login' }
   if (to.meta.guest && auth.isAuthenticated) return { name: 'workspace' }
   if (to.meta.requiresAdmin && !auth.isAdmin) return { name: 'workspace' }
+})
+
+router.onError((error, to) => {
+  if (!isStaleChunkLoadError(error)) return
+  try {
+    reloadStaleChunkOnce(to.fullPath, sessionStorage, (url) => window.location.assign(url))
+  } catch {
+    window.location.assign(to.fullPath)
+  }
+})
+
+router.afterEach((_to, _from, failure) => {
+  if (failure) return
+  try {
+    sessionStorage.removeItem(STALE_CHUNK_RELOAD_KEY)
+  } catch {
+    // sessionStorage can be unavailable in private mode
+  }
 })
 
 export default router

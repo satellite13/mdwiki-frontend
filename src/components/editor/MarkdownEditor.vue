@@ -53,6 +53,12 @@ import {
   writeSplitRatioPref,
   type EditorMode
 } from './editorPreferences'
+import {
+  readReadingSidePadPref,
+  readReadingTocVisiblePref,
+  writeReadingSidePadPref,
+  writeReadingTocVisiblePref
+} from './readingPreferences'
 
 const READING_FONT_SIZE_KEY = 'mdwiki-reading-font-size'
 const READING_THEME_KEY = 'mdwiki-reading-theme'
@@ -121,7 +127,8 @@ const lastNonReadingMode = ref<EditorMode>(
 )
 const readingFontSize = ref(readReadingFontSizePref())
 const readingTheme = ref<ReadingTheme>(readReadingThemePref())
-const readingTocVisible = ref(true)
+const readingTocVisible = ref(readReadingTocVisiblePref())
+const readingSidePad = ref(readReadingSidePadPref())
 const exportingPdf = ref(false)
 
 const wikilink = useWikilinkAutocomplete({
@@ -320,6 +327,14 @@ watch(readingTheme, (value) => {
 
 watch(readingFontSize, (value) => {
   writeString(READING_FONT_SIZE_KEY, String(value))
+})
+
+watch(readingTocVisible, (value) => {
+  writeReadingTocVisiblePref(value)
+})
+
+watch(readingSidePad, (value) => {
+  writeReadingSidePadPref(value)
 })
 
 watch(
@@ -811,9 +826,11 @@ defineExpose({
           :reading-toc-items="readingTocItems"
           :preview-html="previewHtml"
           :reading-preview-style="readingPreviewStyle"
+          :reading-side-pad="readingSidePad"
           :find-open="previewFindOpen"
           :find-query="previewFindQuery"
           :find-status-label="previewFindStatusLabel"
+          @update:reading-side-pad="readingSidePad = $event"
           @click="onPreviewClick"
           @scroll="onPreviewScroll"
           @select-heading="readingToc.scrollToHeading"
@@ -1334,6 +1351,10 @@ defineExpose({
   :deep(.markdown-body .mermaid-expand-btn) {
     opacity: 1;
   }
+}
+
+:deep(.markdown-body :is(h1, h2, h3, h4, h5, h6):focus:not(.section-deep-link-highlight)) {
+  outline: none;
 }
 
 :deep(.markdown-body .section-deep-link-highlight) {

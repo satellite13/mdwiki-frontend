@@ -26,7 +26,7 @@ const sidebarStyle = computed(() => {
     :style="sidebarStyle"
     :aria-hidden="isDrawer ? !open : undefined"
   >
-    <DocumentTree />
+    <DocumentTree :collapsible="!isDrawer" />
   </aside>
 </template>
 

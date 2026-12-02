@@ -37,6 +37,27 @@ describe('section deep links', () => {
     expect(focusSection(root, 'stale')).toBe(false)
   })
 
+  it('removes the highlight and focus so the browser ring does not stay', () => {
+    vi.useFakeTimers()
+    const root = document.createElement('div')
+    root.innerHTML = '<h2 data-section-key="target">Target</h2>'
+    document.body.appendChild(root)
+    const heading = root.querySelector('h2') as HTMLElement
+    heading.scrollIntoView = vi.fn()
+
+    expect(focusSection(root, 'target')).toBe(true)
+    expect(heading.classList.contains('section-deep-link-highlight')).toBe(true)
+    expect(document.activeElement).toBe(heading)
+
+    vi.advanceTimersByTime(1800)
+
+    expect(heading.classList.contains('section-deep-link-highlight')).toBe(false)
+    expect(document.activeElement).not.toBe(heading)
+    expect(heading.hasAttribute('tabindex')).toBe(false)
+    root.remove()
+    vi.useRealTimers()
+  })
+
   it('accepts a stable id from the section map as deep link target', () => {
     const root = document.createElement('div')
     root.innerHTML = '<h2>First</h2><h2>Second</h2>'

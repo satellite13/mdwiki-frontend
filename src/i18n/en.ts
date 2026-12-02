@@ -597,6 +597,8 @@ export const en = {
     themeDark: 'Dark',
     themeDarkBg: 'Dark background',
     toc: 'Table of contents',
+    sideMargin: 'Side margins',
+    sideMarginHint: 'Toward the screen edge the margin shrinks, toward the text it grows. Double-click restores the usual margins.',
     closeToc: 'Close table of contents',
     annotations: 'Annotations',
     exit: 'Exit reading mode',
@@ -613,6 +615,8 @@ export const en = {
   layout: {
     closeSidebar: 'Close sidebar',
     resizeSidebar: 'Resize documents sidebar',
+    hideSidebar: 'Hide documents panel',
+    showSidebar: 'Show documents panel',
   },
   pkm: {
     inbox: 'Inbox', today: 'Today', recent: 'Recent', favorites: 'Favorites', discovery: 'Discovery',

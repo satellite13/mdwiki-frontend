@@ -5,6 +5,7 @@ import type { FolderTreeNode } from '@/types'
 import { stripFolderPrefix } from '@/utils/folderId'
 import { dndLog } from '@/utils/dndDebug'
 import { readJson, writeJson } from '@/utils/localPreferences'
+import { ancestorFolderIds } from '@/components/tree/treePath'
 
 const EXPANDED_FOLDERS_KEY = 'expandedFolders'
 
@@ -36,6 +37,19 @@ export const useFolderStore = defineStore('folders', () => {
 
   function isExpanded(id: string): boolean {
     return expandedFolders.value.has(id)
+  }
+
+  function revealSlug(slug: string): boolean {
+    const folderIds = ancestorFolderIds(tree.value, slug)
+    if (!folderIds) return false
+    let changed = false
+    for (const id of folderIds) {
+      if (expandedFolders.value.has(id)) continue
+      expandedFolders.value.add(id)
+      changed = true
+    }
+    if (changed) saveExpanded()
+    return true
   }
 
   function notifyTreeDragEnd() {
@@ -134,6 +148,7 @@ export const useFolderStore = defineStore('folders', () => {
     expandedFolders,
     toggleFolder,
     isExpanded,
+    revealSlug,
     fetchTree,
     notifyTreeDragEnd,
     isFolderDescendant,

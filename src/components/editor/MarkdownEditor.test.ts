@@ -33,17 +33,17 @@ const EditorToolbarStub = {
 }
 
 const PreviewPaneStub = {
-  props: ['findOpen', 'showToc'],
+  props: ['findOpen', 'showToc', 'readingSidePad'],
   emits: ['mouseup'],
   template:
-    '<div class="preview-pane-stub" :data-show-toc="String(showToc)" :data-find-open="String(findOpen)"><button class="preview-mouseup" @mouseup="$emit(\'mouseup\', $event)" /></div>'
+    '<div class="preview-pane-stub" :data-show-toc="String(showToc)" :data-find-open="String(findOpen)" :data-side-pad="readingSidePad"><button class="preview-mouseup" @mouseup="$emit(\'mouseup\', $event)" /></div>'
 }
 
 const ReadingToolbarStub = {
-  props: ['tocVisible', 'annotationsVisible'],
-  emits: ['find', 'exportMarkdown', 'exportPdf', 'exit', 'update:tocVisible', 'update:annotationsVisible'],
+  props: ['tocVisible', 'annotationsVisible', 'sidePad'],
+  emits: ['find', 'exportMarkdown', 'exportPdf', 'exit', 'update:tocVisible', 'update:annotationsVisible', 'update:sidePad'],
   template: `
-    <div class="reading-toolbar-stub">
+    <div class="reading-toolbar-stub" :data-toc-visible="String(tocVisible)" :data-side-pad="sidePad">
       <button
         class="reading-toc"
         @click="$emit('update:tocVisible', !tocVisible)"
@@ -180,5 +180,21 @@ describe('MarkdownEditor readonly', () => {
     expect(wrapper.get('.annotation-floating-btn').text()).toContain('Добавить аннотацию')
     wrapper.unmount()
     i18n.global.locale.value = 'en'
+  })
+
+  it('restores a hidden toc and saved side padding after reload', async () => {
+    window.localStorage.setItem('mdwiki-editor-mode', 'reading')
+    window.localStorage.setItem('mdwiki-reading-toc-visible', '0')
+    window.localStorage.setItem('mdwiki-reading-side-pad', '180')
+    const wrapper = mountEditor()
+    await flushPromises()
+
+    const toolbar = wrapper.get('.reading-toolbar-stub')
+    expect(toolbar.attributes('data-toc-visible')).toBe('false')
+    expect(wrapper.get('.preview-pane-stub').attributes('data-side-pad')).toBe('180')
+
+    await wrapper.get('.reading-toc').trigger('click')
+    expect(window.localStorage.getItem('mdwiki-reading-toc-visible')).toBe('1')
+    expect(toolbar.attributes('data-toc-visible')).toBe('true')
   })
 })

@@ -597,6 +597,8 @@ export const ru = {
     themeDark: 'Тёмный',
     themeDarkBg: 'Тёмный фон',
     toc: 'Оглавление',
+    sideMargin: 'Боковые отступы',
+    sideMarginHint: 'К краю экрана отступ меньше, к тексту — больше. Двойной щелчок возвращает обычные отступы.',
     closeToc: 'Закрыть оглавление',
     annotations: 'Аннотации',
     exit: 'Выйти из режима чтения',
@@ -613,6 +615,8 @@ export const ru = {
   layout: {
     closeSidebar: 'Закрыть боковую панель',
     resizeSidebar: 'Изменить ширину панели документов',
+    hideSidebar: 'Скрыть панель документов',
+    showSidebar: 'Показать панель документов',
   },
   pkm: {
     inbox: 'Входящие', today: 'Сегодня', recent: 'Недавние', favorites: 'Избранное', discovery: 'Обнаружение',
