@@ -113,7 +113,15 @@ async function poll() {
     const [running, queued] = await Promise.all([listJobs('RUNNING', 1), listJobs('QUEUED', 1)])
     const next = running[0] ?? queued[0] ?? null
     const current = activeJob.value
-    if (current && next?.id !== current.id) await settle(current)
+    if (current && next?.id !== current.id) {
+      // Ошибка settle (сеть, 401) не должна ронять весь тик: иначе catch выше глотал бы его,
+      // next не присваивался, и панель застревала на устаревшей активной задаче.
+      try {
+        await settle(current)
+      } catch {
+        // Задача остаётся активной — settle повторится на следующем тике.
+      }
+    }
     if (next && next.id !== activeJob.value?.id) {
       resetErrors()
       activeJob.value = next

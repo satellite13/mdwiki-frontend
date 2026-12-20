@@ -18,7 +18,8 @@ const MAX_RECONNECT_ATTEMPTS = 5
  * - `connecting` — ждём первый снапшот (подписка или переподписка после ошибки);
  * - `streaming` — снапшоты идут;
  * - `ended` — получен `end`, сервер закрыл соединение, подписка снята (без переподписки);
- * - `error` — превышен лимит переподписок; вручную — [reconnect].
+ * - `error` — превышен лимит переподписок, либо `end` пришёл с битым payload (финального
+ *   снапшота нет); вручную — [reconnect].
  */
 export type JobEventsState = 'idle' | 'connecting' | 'streaming' | 'ended' | 'error'
 
@@ -69,10 +70,16 @@ export function useJobEvents(options: UseJobEventsOptions) {
 
   function handleEnd(event: Event) {
     const parsed = readSnapshot(event)
-    if (parsed) {
-      snapshot.value = parsed
-      options.onEnd?.(parsed)
+    if (!parsed) {
+      // `end` с битым payload: сервер закрыл соединение, а финального снапшота нет. Молчаливый
+      // 'ended' оставлял бы панель показывать устаревший прогресс до следующего poll — вместо
+      // этого error и Retry (переподписка: терминальная задача отдаёт снапшот + end сразу).
+      disconnect()
+      state.value = 'error'
+      return
     }
+    snapshot.value = parsed
+    options.onEnd?.(parsed)
     state.value = 'ended'
     disconnect()
   }
@@ -95,6 +102,13 @@ export function useJobEvents(options: UseJobEventsOptions) {
 
   function connect() {
     if (!id) return
+    // Pendящий reconnect-timer гасим здесь, а не в subscribe(): через connect() заходит и ручной
+    // reconnect() — иначе запланированный реконнект через RECONNECT_DELAY_MS переподписал бы
+    // ещё раз поверх только что открытой подписки.
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer)
+      reconnectTimer = null
+    }
     const token = auth.token || readString('token')
     if (!token) {
       state.value = 'idle'
@@ -119,13 +133,11 @@ export function useJobEvents(options: UseJobEventsOptions) {
 
   function subscribe(next: string | null) {
     disconnect()
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer)
-      reconnectTimer = null
-    }
     id = next
     snapshot.value = null
     attempts = 0
+    // Pendящий reconnect-timer гасится в connect(); при next = null таймер безвреден (connect по
+    // нему выйдет на пустом id), а unmount чистит его явно.
     if (next) connect()
     else state.value = 'idle'
   }

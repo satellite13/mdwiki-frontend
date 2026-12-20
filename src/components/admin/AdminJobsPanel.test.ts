@@ -213,6 +213,70 @@ describe('AdminJobsPanel', () => {
     expect(wrapper.find('.progress-track').exists()).toBe(false)
   })
 
+  it('still switches to the new job when settle of the previous one fails', async () => {
+    activeJobs([job()])
+    const wrapper = mountPanel()
+    await flushPromises()
+    expect(FakeEventSource.last().url).toBe('/api/jobs/j1/events')
+
+    // j1 исчезла из RUNNING, появилась j2; GET j1 упал (сеть/401) — тик не должен срываться
+    activeJobs([job({ id: 'j2', type: 'FULL_SYNC' })])
+    mockGetJob.mockRejectedValue(new Error('network'))
+    vi.advanceTimersByTime(10_000)
+    await flushPromises()
+
+    expect(mockGetJob).toHaveBeenCalledWith('j1')
+    expect(wrapper.get('[data-testid="job-type"]').text()).toMatch(/Disk sync|Синхронизация с диска/)
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(FakeEventSource.last().url).toBe('/api/jobs/j2/events')
+    expect(wrapper.find('.progress-track').exists()).toBe(true)
+  })
+
+  it('keeps the vanished job active and retries settle on the next tick when it fails', async () => {
+    activeJobs([job()])
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    activeJobs([])
+    mockGetJob.mockRejectedValueOnce(new Error('network'))
+    vi.advanceTimersByTime(10_000)
+    await flushPromises()
+
+    // задача остаётся активной до следующего тика, где settle повторяется
+    expect(wrapper.get('[data-testid="job-status"]').text()).toMatch(/Running|Выполняется/)
+    expect(FakeEventSource.instances).toHaveLength(1)
+
+    mockGetJob.mockResolvedValue(job({ status: 'FAILED', progress: { total: 10, done: 10, failed: 4 }, currentItem: null, error: 'boom' }))
+    vi.advanceTimersByTime(10_000)
+    await flushPromises()
+
+    expect(mockGetJob).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="job-status"]').text()).toMatch(/Failed|Ошибка/)
+    expect(wrapper.get('[data-testid="job-error"]').text()).toBe('boom')
+  })
+
+  it('shows the retry prompt instead of stale progress when the end payload is malformed', async () => {
+    activeJobs([job()])
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    // сервер закрыл соединение с битым end: без финального снапшота 'ended' молча показывал бы
+    // устаревший прогресс — вместо этого error + Retry
+    FakeEventSource.last().emit('end', 'not json')
+    await flushPromises()
+
+    const lost = wrapper.get('[data-testid="job-connection-lost"]')
+    expect(lost.text()).toMatch(/Connection lost|Соединение потеряно/)
+    expect(wrapper.find('.progress-track').exists()).toBe(true)
+    expect(FakeEventSource.last().close).toHaveBeenCalled()
+
+    await lost.get('button').trigger('click')
+    await flushPromises()
+
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(wrapper.find('[data-testid="job-connection-lost"]').exists()).toBe(false)
+  })
+
   it('polls the list on an interval and switches to a newly started job', async () => {
     const wrapper = mountPanel()
     await flushPromises()

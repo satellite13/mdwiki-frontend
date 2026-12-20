@@ -112,6 +112,49 @@ describe('useJobEvents', () => {
     expect(FakeEventSource.instances).toHaveLength(1)
   })
 
+  it('marks the state as error when the end payload is malformed', async () => {
+    const { jobId, events, onEnd } = setup()
+    jobId.value = 'job-1'
+    await nextTick()
+    const source = FakeEventSource.last()
+    source.emit('snapshot', snapshotData('RUNNING', 9))
+
+    // сервер закрыл соединение, но финального снапшота нет: молчаливый 'ended' оставлял бы
+    // устаревший прогресс (9/10) без признака, что стрим мёртв
+    source.emit('end', 'not json')
+    await nextTick()
+    vi.advanceTimersByTime(60_000)
+
+    expect(events.state.value).toBe('error')
+    expect(events.snapshot.value?.progress.done).toBe(9)
+    expect(onEnd).not.toHaveBeenCalled()
+    expect(source.close).toHaveBeenCalledTimes(1)
+    expect(FakeEventSource.instances).toHaveLength(1)
+
+    // Retry: переподписка с нуля — терминальная задача отдаст снапшот + end сразу
+    events.reconnect()
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(events.state.value).toBe('connecting')
+  })
+
+  it('reconnect() cancels a pending reconnect timer', async () => {
+    const { jobId, events } = setup()
+    jobId.value = 'job-1'
+    await nextTick()
+
+    FakeEventSource.last().fail() // переподписка запланирована через 3 с
+    expect(events.state.value).toBe('connecting')
+
+    events.reconnect()
+    expect(FakeEventSource.instances).toHaveLength(2)
+    const manual = FakeEventSource.last()
+
+    // запланированный реконнект погашен: подписки ручного reconnect() не закрыли и третьей нет
+    vi.advanceTimersByTime(3000)
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(manual.close).not.toHaveBeenCalled()
+  })
+
   it('reconnects with a delay after an error and a snapshot resets the attempt counter', async () => {
     const { jobId, events } = setup()
     jobId.value = 'job-1'
