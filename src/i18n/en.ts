@@ -223,6 +223,32 @@ export const en = {
     hardDelete: 'Delete permanently',
     confirmHardDelete: 'Permanently delete page "{title}"? This cannot be undone.',
     trashEmpty: 'No deleted pages',
+    jobs: {
+      title: 'Background operations',
+      type: {
+        REINDEX_ALL: 'Reindex',
+        FULL_SYNC: 'Disk sync',
+        BUNDLE_IMPORT: 'Bundle import'
+      },
+      status: {
+        QUEUED: 'Queued',
+        RUNNING: 'Running',
+        SUCCEEDED: 'Succeeded',
+        FAILED: 'Failed',
+        CANCELLED: 'Cancelled'
+      },
+      progress: '{done} of {total}',
+      failed: 'Failed: {count}',
+      errorsToggle: 'Errors ({count})',
+      noErrorsDetail: 'Error details are not available',
+      errorsOmitted: '…and {count} more not shown (API limit)',
+      connectionLost: 'Connection lost, progress is not updating.',
+      result: {
+        REINDEX_ALL: 'Reindex finished: {reindexed} reindexed of {total}, {failed} failed.',
+        FULL_SYNC: 'Sync finished: {added} added, {updated} updated, {removed} removed, {attachmentsAdded} attachments, {failed} failed.',
+        BUNDLE_IMPORT: 'Import finished: {createdPages} pages, {createdFolders} folders, {attachments} attachments created; {skipped} skipped, {failed} failed.'
+      }
+    }
   },
   common: {
     save: 'Save',
