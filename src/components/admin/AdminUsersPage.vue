@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import SkeletonPage from '@/components/ui/SkeletonPage.vue'
 import AdminNav from '@/components/admin/AdminNav.vue'
 import AdminDiskSync from '@/components/admin/AdminDiskSync.vue'
+import AdminJobsPanel from '@/components/admin/AdminJobsPanel.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 
 const { t } = useI18n()
@@ -69,6 +70,7 @@ onMounted(fetchUsers)
   <div class="admin-users">
     <AdminNav />
     <AdminDiskSync />
+    <AdminJobsPanel />
     <h1>{{ t('admin.usersTitle') }}</h1>
     <div v-if="loading" class="state-placeholder"><SkeletonPage variant="table" /></div>
     <div v-else class="table-scroll">

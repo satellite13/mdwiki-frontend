@@ -223,6 +223,32 @@ export const ru = {
     hardDelete: 'Удалить навсегда',
     confirmHardDelete: 'Удалить страницу "{title}" навсегда? Это нельзя отменить.',
     trashEmpty: 'Нет удалённых страниц',
+    jobs: {
+      title: 'Фоновые операции',
+      type: {
+        REINDEX_ALL: 'Переиндексация',
+        FULL_SYNC: 'Синхронизация с диска',
+        BUNDLE_IMPORT: 'Импорт бандла'
+      },
+      status: {
+        QUEUED: 'В очереди',
+        RUNNING: 'Выполняется',
+        SUCCEEDED: 'Выполнено',
+        FAILED: 'Ошибка',
+        CANCELLED: 'Отменено'
+      },
+      progress: '{done} из {total}',
+      failed: 'Ошибок: {count}',
+      errorsToggle: 'Ошибки ({count})',
+      noErrorsDetail: 'Список ошибок недоступен',
+      errorsOmitted: '…и ещё {count} не показано (лимит на API)',
+      connectionLost: 'Соединение потеряно, прогресс не обновляется.',
+      result: {
+        REINDEX_ALL: 'Переиндексация завершена: {reindexed} из {total}, ошибок: {failed}.',
+        FULL_SYNC: 'Синхронизация завершена: добавлено {added}, обновлено {updated}, удалено {removed}, вложений: {attachmentsAdded}, ошибок: {failed}.',
+        BUNDLE_IMPORT: 'Импорт завершён: создано страниц — {createdPages}, папок — {createdFolders}, вложений — {attachments}; пропущено: {skipped}, ошибок: {failed}.'
+      }
+    }
   },
   common: {
     save: 'Сохранить',
